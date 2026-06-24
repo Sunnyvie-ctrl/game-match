@@ -1,62 +1,65 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ai } from "@/lib/gemini";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   try {
     const { message } = await req.json();
 
-    const prompt = `
-You are GameMatch AI.
+    if (!message) {
+      return NextResponse.json(
+        { error: "Message is required" },
+        { status: 400 }
+      );
+    }
 
-Recommend exactly 3 games.
+    
+    const conversation = await prisma.conversation.create({
+      data: {},
+    });
 
-For each recommendation include:
-- Name
-- Genre
-- Platforms
-- Estimated playtime
-- Why it matches the user's taste
+    
+    await prisma.message.create({
+      data: {
+        role: "user",
+        content: message,
+        conversationId: conversation.id,
+      },
+    });
 
-User likes:
-${message}
+    
+    const reply = `
+## Recommended Games
+
+### Dead Cells
+Fast-paced roguelike action
+
+### Hollow Knight
+Exploration + atmosphere
+
+### Hades
+Fast combat and replayability
 `;
 
-  return NextResponse.json({
-    reply: `
-  ## Recommended Games
+    
+    await prisma.message.create({
+      data: {
+        role: "assistant",
+        content: reply,
+        conversationId: conversation.id,
+      },
+    });
 
-  ### Dead Cells
-  Genre: Roguelike Action
-
-  Why:
-  Fast-paced combat and progression similar to Hades.
-
-  ### Blasphemous
-  Genre: Metroidvania
-
-  Why:
-  Dark atmosphere and exploration similar to Hollow Knight.
-
-  ### Tunic
-  Genre: Action Adventure
-
-  Why:
-  Discovery and challenge similar to Elden Ring.
-  `,
-  });
+    
+    return NextResponse.json({
+      reply,
+      conversationId: conversation.id,
+    });
   } catch (error) {
     console.error(error);
 
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Unknown error",
-      },
-      {
-        status: 500,
-      }
+      { error: "Internal server error" },
+      { status: 500 }
     );
   }
 }
