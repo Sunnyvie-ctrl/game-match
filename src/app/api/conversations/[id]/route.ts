@@ -3,11 +3,13 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await context.params;
+
   const conversation = await prisma.conversation.findUnique({
     where: {
-      id: params.id,
+      id,
     },
     include: {
       messages: {
@@ -17,6 +19,13 @@ export async function GET(
       },
     },
   });
+
+  if (!conversation) {
+    return NextResponse.json(
+      { error: "Conversation not found" },
+      { status: 404 }
+    );
+  }
 
   return NextResponse.json(conversation);
 }

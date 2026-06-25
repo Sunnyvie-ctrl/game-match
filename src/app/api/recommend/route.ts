@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   try {
-    const { message } = await req.json();
+    const { message, conversationId } = await req.json();
 
     if (!message) {
       return NextResponse.json(
@@ -12,10 +12,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    
-    const conversation = await prisma.conversation.create({
-      data: {},
-    });
+    let conversation;
+
+    if (conversationId) {
+      conversation = await prisma.conversation.findUnique({
+        where: {
+          id: conversationId,
+        },
+      });
+    }
+
+    if (!conversation) {
+      conversation = await prisma.conversation.create({
+        data: {},
+      });
+    }
 
     
     await prisma.message.create({
