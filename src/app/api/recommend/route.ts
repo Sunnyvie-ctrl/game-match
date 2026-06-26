@@ -1,58 +1,132 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ai } from "@/lib/gemini";
+import { prisma } from "@/lib/prisma";
+import { ai } from "@/lib/ai";
 
 export async function POST(req: NextRequest) {
   try {
-    const { message } = await req.json();
+    const { message, conversationId } = await req.json();
 
-    const prompt = `
+    if (!message) {
+      return NextResponse.json(
+        { error: "Message is required" },
+        { status: 400 }
+      );
+    }
+
+
+    let conversation = null;
+
+    if (conversationId) {
+      conversation = await prisma.conversation.findUnique({
+        where: {
+          id: conversationId,
+        },
+      });
+    }
+
+
+    if (!conversation) {
+      conversation = await prisma.conversation.create({
+        data: {
+          title: message.slice(0, 40),
+        },
+      });
+    }
+
+
+    await prisma.message.create({
+      data: {
+        role: "user",
+        content: message,
+        conversationId: conversation.id,
+      },
+    });
+
+
+    const previousMessages = await prisma.message.findMany({
+      where: {
+        conversationId: conversation.id,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 20,
+    });
+
+
+    const history = previousMessages
+      .reverse()
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      }));
+
+
+    const completion = await ai.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+
+      temperature: 0.8,
+
+      messages: [
+        {
+          role: "system",
+          content: `
 You are GameMatch AI.
 
-Recommend exactly 3 games.
+You are an expert in video games across all platforms:
+- PC
+- PlayStation
+- Xbox
+- Nintendo
+- Indie games
 
-For each recommendation include:
-- Name
-- Genre
-- Platforms
-- Estimated playtime
-- Why it matches the user's taste
+Your personality:
+- Friendly
+- Enthusiastic
+- Helpful
+- Conversational
 
-User likes:
-${message}
-`;
+Your job is to recommend games based on the user's tastes.
 
-  return NextResponse.json({
-    reply: `
-  ## Recommended Games
+Rules:
+- Recommend 3 to 5 games.
+- Explain WHY each recommendation fits.
+- Mention the genre.
+- Mention similarities to games the user enjoys.
+- Avoid repeating previous recommendations.
+- If you don't know enough, ask follow-up questions instead of guessing.
+- Never invent fake games.
+- Format replies using Markdown.
+`,
+        },
 
-  ### Dead Cells
-  Genre: Roguelike Action
+        ...history,
+      ],
+    });
 
-  Why:
-  Fast-paced combat and progression similar to Hades.
+    const reply =
+      completion.choices[0].message.content ??
+      "Sorry, I couldn't generate a recommendation.";
 
-  ### Blasphemous
-  Genre: Metroidvania
 
-  Why:
-  Dark atmosphere and exploration similar to Hollow Knight.
+    await prisma.message.create({
+      data: {
+        role: "assistant",
+        content: reply,
+        conversationId: conversation.id,
+      },
+    });
 
-  ### Tunic
-  Genre: Action Adventure
-
-  Why:
-  Discovery and challenge similar to Elden Ring.
-  `,
-  });
+    return NextResponse.json({
+      reply,
+      conversationId: conversation.id,
+    });
   } catch (error) {
     console.error(error);
 
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Unknown error",
+        error: "Internal server error",
       },
       {
         status: 500,

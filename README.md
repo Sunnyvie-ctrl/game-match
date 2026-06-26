@@ -1,36 +1,194 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GameMatch AI
 
-## Getting Started
+GameMatch AI is a chatbot-powered web application that recommends video games based on a user's preferences. Users can start multiple conversations, receive personalized recommendations from a Large Language Model (LLM), and revisit previous chats at any time.
 
-First, run the development server:
+This project was developed using Next.js, Prisma, PostgreSQL, and an AI API.
+
+---
+
+## Features
+
+- AI-powered game recommendations
+- Chat interface similar to ChatGPT
+- Conversation history
+- Automatic chat titles
+- Multiple chat sessions
+- PostgreSQL database storage
+- Responsive and modern UI
+- Context-aware conversations (AI remembers previous messages)
+
+---
+
+## Technologies Used
+
+### Frontend
+- Next.js 16
+- React
+- TypeScript
+- Tailwind CSS
+- React Markdown
+
+### Backend
+- Next.js API Routes
+- Prisma ORM
+- PostgreSQL (Neon)
+
+### AI
+- OpenAI-compatible API (currently using Groq with Llama 3.3 70B)
+
+---
+
+## Project Structure
+
+```
+src/
+│
+├── app/
+│   ├── api/
+│   │   ├── recommend/
+│   │   ├── conversations/
+│   │   └── conversations/[id]/
+│   │
+│   ├── page.tsx
+│   └── globals.css
+│
+├── components/
+│
+├── lib/
+│   ├── ai.ts
+│   ├── prisma.ts
+│   └── systemPrompt.ts
+│
+└── types/
+
+prisma/
+│
+├── schema.prisma
+└── migrations/
+```
+
+---
+
+## Database Schema
+
+### Conversation
+
+| Field | Type |
+|---------|------|
+| id | String |
+| title | String |
+| createdAt | DateTime |
+
+### Message
+
+| Field | Type |
+|---------|------|
+| id | String |
+| role | String |
+| content | String |
+| createdAt | DateTime |
+| conversationId | String |
+
+A Conversation contains many Messages.
+
+---
+
+## Installation
+
+Clone the repository
+
+```bash
+git clone <repository-url>
+```
+
+Install dependencies
+
+```bash
+npm install
+```
+
+Create an environment file
+
+```
+.env.local
+```
+
+Example:
+
+```env
+DATABASE_URL=your_database_url
+
+GROQ_API_KEY=your_api_key
+```
+
+Run Prisma migration
+
+```bash
+npx prisma migrate dev
+```
+
+Start the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## How It Works
 
-To learn more about Next.js, take a look at the following resources:
+1. User types a message.
+2. The backend stores the message in PostgreSQL.
+3. Previous messages from the conversation are loaded.
+4. The conversation history is sent to the AI model.
+5. The AI generates personalized recommendations.
+6. The response is saved in the database.
+7. The frontend displays the reply.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## AI Prompt
 
-## Deploy on Vercel
+The application instructs the AI to:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Recommend games based on user preferences.
+- Explain why each recommendation fits.
+- Avoid repeating previous recommendations.
+- Ask follow-up questions when needed.
+- Return responses formatted in Markdown.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## Current Limitations
+
+- User authentication is not implemented.
+- Streaming responses are not supported.
+- Images and game covers are not included.
+- Recommendations depend on the chosen AI model.
+
+---
+
+## Future Improvements
+
+- User login and authentication
+- Streaming AI responses
+- Game cover images
+- Steam API integration
+- Search and filtering
+- Delete conversations
+- Rename conversations
+- Export chat history
+- Dark mode
+- Mobile optimization
+
+---
+
+## Author
+
+Developed as a university project to explore Generative AI applications using modern web technologies.
